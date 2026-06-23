@@ -8,6 +8,8 @@ import ProductStatuses from "../pages/catalogs/ProductStatuses";
 import Clients from "../pages/clients/Clients";
 import ShippingMethods from "../pages/shipping-methods/ShippingMethods";
 import Settings from "../pages/settings/Settings";
+import Packages from "../pages/packages/Packages";
+import Tracking from "../pages/tracking/Tracking";
 import ProtectedRoute from "./ProtectedRoute";
 import PermissionRoute from "./PermissionRoute";
 
@@ -80,6 +82,30 @@ export default function Router() {
             <ProtectedRoute>
               <PermissionRoute requiredPermission="clients.read">
                 <Clients />
+              </PermissionRoute>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* PACKAGES (auth + permiso) */}
+        <Route
+          path="/packages"
+          element={
+            <ProtectedRoute>
+              <PermissionRoute requiredPermission="packages.read">
+                <Packages />
+              </PermissionRoute>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* TRACKING (auth + permiso) */}
+        <Route
+          path="/tracking"
+          element={
+            <ProtectedRoute>
+              <PermissionRoute requiredPermission="tracking.read">
+                <Tracking />
               </PermissionRoute>
             </ProtectedRoute>
           }
