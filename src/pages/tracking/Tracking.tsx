@@ -182,8 +182,10 @@ export default function Tracking() {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <Detail label="Cliente" value={getClientName(selectedPackage.client)} />
                   <Detail label="Tipo" value={selectedPackage.productType?.name || "-"} />
+                  <Detail label="Método de envío" value={selectedPackage.shippingMethod?.name || "-"} />
                   <Detail label="Cantidad" value={String(selectedPackage.quantity)} />
                   <Detail label="Peso" value={selectedPackage.weight ? `${selectedPackage.weight} lb` : "-"} />
+                  <Detail label="Costo de envío" value={selectedPackage.shippingCost ? `$${selectedPackage.shippingCost}` : "-"} />
                   <Detail label="Recibido" value={toDateInput(selectedPackage.receivedAt) || "-"} />
                   <Detail label="Entregado" value={toDateInput(selectedPackage.deliveredAt) || "-"} />
                 </div>

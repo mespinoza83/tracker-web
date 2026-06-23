@@ -10,6 +10,10 @@ import {
   updatePackage,
   type PackageItem,
 } from "../../api/packages";
+import {
+  getShippingMethods,
+  type ShippingMethod,
+} from "../../api/shippingMethods";
 import { handleApiError } from "../../utils/apiError";
 import { showError, showSuccess } from "../../utils/alerts";
 import PackageFormModal from "./components/PackageFormModal";
@@ -42,6 +46,7 @@ export default function Packages() {
   const [clients, setClients] = useState<Client[]>([]);
   const [statuses, setStatuses] = useState<CatalogItem[]>([]);
   const [types, setTypes] = useState<CatalogItem[]>([]);
+  const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
   const [meta, setMeta] = useState<CatalogMeta>(emptyMeta);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -89,15 +94,18 @@ export default function Packages() {
 
   const fetchOptions = useCallback(async () => {
     try {
-      const [clientsRes, statusesRes, typesRes] = await Promise.all([
+      const [clientsRes, statusesRes, typesRes, shippingMethodsRes] =
+        await Promise.all([
         getClients({ page: 1, limit: 100, isActive: true }),
         getCatalogItems("product-statuses", { page: 1, limit: 100, isActive: true }),
         getCatalogItems("product-types", { page: 1, limit: 100, isActive: true }),
+        getShippingMethods({ page: 1, limit: 100, isActive: true }),
       ]);
 
       setClients(clientsRes.data.data || []);
       setStatuses(statusesRes.data.data || []);
       setTypes(typesRes.data.data || []);
+      setShippingMethods(shippingMethodsRes.data.data || []);
     } catch (error) {
       showError(handleApiError(error));
     }
@@ -260,6 +268,8 @@ export default function Packages() {
                 <th className="p-3">Cliente</th>
                 <th className="p-3">Estado</th>
                 <th className="p-3">Tipo</th>
+                <th className="p-3">Envío</th>
+                <th className="p-3">Costo</th>
                 <th className="p-3">Ubicación</th>
                 <th className="p-3">Acciones</th>
               </tr>
@@ -268,7 +278,7 @@ export default function Packages() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center">
+                  <td colSpan={8} className="p-6 text-center">
                     Cargando paquetes...
                   </td>
                 </tr>
@@ -276,7 +286,7 @@ export default function Packages() {
 
               {!loading && items.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-slate-400">
+                  <td colSpan={8} className="p-6 text-center text-slate-400">
                     No se encontraron paquetes
                   </td>
                 </tr>
@@ -301,6 +311,10 @@ export default function Packages() {
                       </span>
                     </td>
                     <td className="p-3">{item.productType?.name || "-"}</td>
+                    <td className="p-3">{item.shippingMethod?.name || "-"}</td>
+                    <td className="p-3">
+                      {item.shippingCost ? `$${item.shippingCost}` : "-"}
+                    </td>
                     <td className="p-3">{item.currentLocation || "-"}</td>
                     <td className="p-3">
                       <div className="flex items-center gap-3">
@@ -369,6 +383,7 @@ export default function Packages() {
           clients={clients}
           statuses={statuses}
           types={types}
+          shippingMethods={shippingMethods}
           errors={errors}
           saving={saving}
           onChange={handleFormChange}

@@ -1,6 +1,7 @@
 import type { CatalogItem } from "../../../api/catalogs";
 import type { Client } from "../../../api/clients";
 import type { PackageItem } from "../../../api/packages";
+import type { ShippingMethod } from "../../../api/shippingMethods";
 import type { PackageFormState } from "../package.helpers";
 import { getClientName } from "../package.helpers";
 
@@ -10,6 +11,7 @@ interface PackageFormModalProps {
   clients: Client[];
   statuses: CatalogItem[];
   types: CatalogItem[];
+  shippingMethods: ShippingMethod[];
   errors: Record<string, string>;
   saving: boolean;
   onChange: (name: keyof PackageFormState, value: string | boolean) => void;
@@ -23,12 +25,21 @@ export default function PackageFormModal({
   clients,
   statuses,
   types,
+  shippingMethods,
   errors,
   saving,
   onChange,
   onClose,
   onSubmit,
 }: PackageFormModalProps) {
+  const selectedShippingMethod = shippingMethods.find(
+    (method) => String(method.id) === form.shippingMethodId,
+  );
+  const estimatedShippingCost =
+    selectedShippingMethod && Number(form.weight) > 0
+      ? Number(form.weight) * Number(selectedShippingMethod.pricePerPound)
+      : 0;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
       <div className="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-xl border border-slate-800 bg-[#0b1120] p-6">
@@ -170,6 +181,33 @@ export default function PackageFormModal({
 
           <div>
             <label className="block text-sm text-slate-400 mb-1">
+              Método de envío
+            </label>
+            <select
+              value={form.shippingMethodId}
+              onChange={(event) =>
+                onChange("shippingMethodId", event.target.value)
+              }
+              className={`w-full p-3 rounded-lg bg-[#020617] border outline-none focus:border-cyan-400 ${
+                errors.shippingMethodId ? "border-red-500" : "border-slate-700"
+              }`}
+            >
+              <option value="">Selecciona método</option>
+              {shippingMethods.map((method) => (
+                <option key={method.id} value={method.id}>
+                  {method.name} - ${method.pricePerPound}/lb
+                </option>
+              ))}
+            </select>
+            {errors.shippingMethodId && (
+              <p className="mt-1 text-xs text-red-400">
+                {errors.shippingMethodId}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-400 mb-1">
               Peso/libras
             </label>
             <input
@@ -178,8 +216,13 @@ export default function PackageFormModal({
               step="0.01"
               value={form.weight}
               onChange={(event) => onChange("weight", event.target.value)}
-              className="w-full p-3 rounded-lg bg-[#020617] border border-slate-700 outline-none focus:border-cyan-400"
+              className={`w-full p-3 rounded-lg bg-[#020617] border outline-none focus:border-cyan-400 ${
+                errors.weight ? "border-red-500" : "border-slate-700"
+              }`}
             />
+            {errors.weight && (
+              <p className="mt-1 text-xs text-red-400">{errors.weight}</p>
+            )}
           </div>
 
           <div>
@@ -196,6 +239,18 @@ export default function PackageFormModal({
               }
               className="w-full p-3 rounded-lg bg-[#020617] border border-slate-700 outline-none focus:border-cyan-400"
             />
+          </div>
+
+          <div className="rounded-lg border border-slate-800 p-4">
+            <div className="text-sm text-slate-400">Costo de envío</div>
+            <div className="mt-2 text-xl font-semibold text-cyan-400">
+              ${estimatedShippingCost.toFixed(2)}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {selectedShippingMethod
+                ? `${form.weight || 0} lb x $${selectedShippingMethod.pricePerPound}`
+                : "Selecciona método y libras"}
+            </div>
           </div>
 
           <div>

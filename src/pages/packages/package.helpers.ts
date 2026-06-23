@@ -8,6 +8,7 @@ export interface PackageFormState {
   quantity: string;
   weight: string;
   declaredValue: string;
+  shippingMethodId: string;
   currentLocation: string;
   receivedAt: string;
   estimatedDeliveryAt: string;
@@ -26,6 +27,7 @@ export const emptyPackageForm: PackageFormState = {
   quantity: "1",
   weight: "",
   declaredValue: "",
+  shippingMethodId: "",
   currentLocation: "",
   receivedAt: "",
   estimatedDeliveryAt: "",
@@ -73,6 +75,7 @@ export const getPackageForm = (item: PackageItem): PackageFormState => ({
   quantity: String(item.quantity || 1),
   weight: item.weight ? String(item.weight) : "",
   declaredValue: item.declaredValue ? String(item.declaredValue) : "",
+  shippingMethodId: item.shippingMethodId ? String(item.shippingMethodId) : "",
   currentLocation: item.currentLocation || "",
   receivedAt: toDateInput(item.receivedAt),
   estimatedDeliveryAt: toDateInput(item.estimatedDeliveryAt),
@@ -91,6 +94,10 @@ export const validatePackageForm = (form: PackageFormState) => {
   if (!form.clientId) errors.clientId = "Selecciona un cliente";
   if (!form.productStatusId) errors.productStatusId = "Selecciona un estado";
   if (!form.productTypeId) errors.productTypeId = "Selecciona un tipo";
+  if (!form.shippingMethodId) errors.shippingMethodId = "Selecciona un método de envío";
+  if (!form.weight || Number(form.weight) <= 0) {
+    errors.weight = "Las libras deben ser mayores a 0";
+  }
   if (!form.quantity || Number(form.quantity) <= 0) {
     errors.quantity = "La cantidad debe ser mayor a 0";
   }
@@ -117,6 +124,7 @@ export const buildPackagePayload = (
     clientId: Number(form.clientId),
     productStatusId: Number(form.productStatusId),
     productTypeId: Number(form.productTypeId),
+    shippingMethodId: Number(form.shippingMethodId),
   };
 
   if (isEditMode) payload.isActive = form.isActive;

@@ -1,6 +1,7 @@
 import api from "./axios";
 import type { CatalogItem, CatalogMeta } from "./catalogs";
 import type { Client } from "./clients";
+import type { ShippingMethod } from "./shippingMethods";
 
 export interface PackageItem {
   id: number;
@@ -10,6 +11,7 @@ export interface PackageItem {
   quantity: number;
   weight?: string | null;
   declaredValue?: string | null;
+  shippingCost?: string | null;
   currentLocation?: string | null;
   receivedAt?: string | null;
   estimatedDeliveryAt?: string | null;
@@ -19,9 +21,11 @@ export interface PackageItem {
   clientId: number;
   productStatusId: number;
   productTypeId: number;
+  shippingMethodId?: number | null;
   client: Client;
   productStatus: CatalogItem;
   productType: CatalogItem;
+  shippingMethod?: ShippingMethod | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -38,6 +42,7 @@ export interface PackageQuery {
   clientId?: number;
   productStatusId?: number;
   productTypeId?: number;
+  shippingMethodId?: number;
   isActive?: boolean;
 }
 
@@ -56,6 +61,7 @@ export interface SavePackageData {
   clientId?: number;
   productStatusId?: number;
   productTypeId?: number;
+  shippingMethodId?: number;
   isActive?: boolean;
 }
 
