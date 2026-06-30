@@ -12,6 +12,11 @@ export interface PackageItem {
   weight?: string | null;
   declaredValue?: string | null;
   shippingCost?: string | null;
+  taxRate?: string | null;
+  taxAmount?: string | null;
+  totalAmount?: string | null;
+  isPaid: boolean;
+  paidAt?: string | null;
   currentLocation?: string | null;
   receivedAt?: string | null;
   estimatedDeliveryAt?: string | null;
@@ -43,6 +48,7 @@ export interface PackageQuery {
   productStatusId?: number;
   productTypeId?: number;
   shippingMethodId?: number;
+  isPaid?: boolean;
   isActive?: boolean;
 }
 
@@ -62,6 +68,7 @@ export interface SavePackageData {
   productStatusId?: number;
   productTypeId?: number;
   shippingMethodId?: number;
+  isPaid?: boolean;
   isActive?: boolean;
 }
 
@@ -83,6 +90,22 @@ export const createPackage = async (data: SavePackageData) => {
 
 export const updatePackage = async (id: number, data: SavePackageData) => {
   return await api.put<PackageItem>(`/packages/${id}`, data);
+};
+
+export const payPackage = async (id: number) => {
+  return await api.post<PackageItem>(`/packages/${id}/pay`, {});
+};
+
+export const getPackageInvoice = async (id: number) => {
+  return await api.get<Blob>(`/packages/${id}/invoice`, {
+    responseType: "blob",
+  });
+};
+
+export const getMyPackageInvoice = async (id: number) => {
+  return await api.get<Blob>(`/packages/my/${id}/invoice`, {
+    responseType: "blob",
+  });
 };
 
 export const deletePackage = async (id: number) => {

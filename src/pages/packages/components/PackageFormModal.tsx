@@ -12,6 +12,7 @@ interface PackageFormModalProps {
   statuses: CatalogItem[];
   types: CatalogItem[];
   shippingMethods: ShippingMethod[];
+  taxRate: number;
   errors: Record<string, string>;
   saving: boolean;
   onChange: (name: keyof PackageFormState, value: string | boolean) => void;
@@ -26,6 +27,7 @@ export default function PackageFormModal({
   statuses,
   types,
   shippingMethods,
+  taxRate,
   errors,
   saving,
   onChange,
@@ -39,6 +41,8 @@ export default function PackageFormModal({
     selectedShippingMethod && Number(form.weight) > 0
       ? Number(form.weight) * Number(selectedShippingMethod.pricePerPound)
       : 0;
+  const estimatedTaxAmount = estimatedShippingCost * (taxRate / 100);
+  const estimatedTotal = estimatedShippingCost + estimatedTaxAmount;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
@@ -253,6 +257,16 @@ export default function PackageFormModal({
             </div>
           </div>
 
+          <div className="rounded-lg border border-slate-800 p-4">
+            <div className="text-sm text-slate-400">Total a facturar</div>
+            <div className="mt-2 text-xl font-semibold text-emerald-400">
+              ${estimatedTotal.toFixed(2)}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              Incluye {taxRate}% de impuesto configurado
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm text-slate-400 mb-1">
               Ubicación actual
@@ -321,6 +335,15 @@ export default function PackageFormModal({
               </select>
             </div>
           )}
+
+          <label className="flex items-center gap-2 rounded-lg border border-slate-800 p-4 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={form.isPaid}
+              onChange={(event) => onChange("isPaid", event.target.checked)}
+            />
+            Registrar como pagado
+          </label>
 
           <div className="md:col-span-3">
             <label className="block text-sm text-slate-400 mb-1">Notas</label>

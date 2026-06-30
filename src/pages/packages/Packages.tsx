@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import { CreditCard, FileText, Pencil, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import AppLayout from "../../layouts/AppLayout";
 import { getCatalogItems, type CatalogItem, type CatalogMeta } from "../../api/catalogs";
 import { getClients, type Client } from "../../api/clients";
 import {
   createPackage,
   deletePackage,
+  getPackageInvoice,
   getPackages,
+  payPackage,
   updatePackage,
   type PackageItem,
 } from "../../api/packages";
@@ -14,8 +16,10 @@ import {
   getShippingMethods,
   type ShippingMethod,
 } from "../../api/shippingMethods";
+import { getSettings } from "../../api/settings";
 import { handleApiError } from "../../utils/apiError";
 import { showError, showSuccess } from "../../utils/alerts";
+import { openPdfBlob } from "../../utils/downloadFile";
 import PackageFormModal from "./components/PackageFormModal";
 import {
   buildPackagePayload,
@@ -47,6 +51,7 @@ export default function Packages() {
   const [statuses, setStatuses] = useState<CatalogItem[]>([]);
   const [types, setTypes] = useState<CatalogItem[]>([]);
   const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
+  const [taxRate, setTaxRate] = useState(0);
   const [meta, setMeta] = useState<CatalogMeta>(emptyMeta);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -94,18 +99,20 @@ export default function Packages() {
 
   const fetchOptions = useCallback(async () => {
     try {
-      const [clientsRes, statusesRes, typesRes, shippingMethodsRes] =
+      const [clientsRes, statusesRes, typesRes, shippingMethodsRes, settingsRes] =
         await Promise.all([
         getClients({ page: 1, limit: 100, isActive: true }),
         getCatalogItems("product-statuses", { page: 1, limit: 100, isActive: true }),
         getCatalogItems("product-types", { page: 1, limit: 100, isActive: true }),
         getShippingMethods({ page: 1, limit: 100, isActive: true }),
+        getSettings(),
       ]);
 
       setClients(clientsRes.data.data || []);
       setStatuses(statusesRes.data.data || []);
       setTypes(typesRes.data.data || []);
       setShippingMethods(shippingMethodsRes.data.data || []);
+      setTaxRate(Number(settingsRes.data.taxRate || 0));
     } catch (error) {
       showError(handleApiError(error));
     }
@@ -192,6 +199,25 @@ export default function Packages() {
     }
   };
 
+  const handlePay = async (item: PackageItem) => {
+    try {
+      await payPackage(item.id);
+      showSuccess("Pago registrado correctamente");
+      await fetchPackages();
+    } catch (error) {
+      showError(handleApiError(error));
+    }
+  };
+
+  const handleInvoice = async (item: PackageItem) => {
+    try {
+      const res = await getPackageInvoice(item.id);
+      openPdfBlob(res.data, `factura-${item.code}.pdf`);
+    } catch (error) {
+      showError(handleApiError(error));
+    }
+  };
+
   const handleActivate = async (item: PackageItem) => {
     try {
       await updatePackage(item.id, { isActive: true });
@@ -270,6 +296,7 @@ export default function Packages() {
                 <th className="p-3">Tipo</th>
                 <th className="p-3">Envío</th>
                 <th className="p-3">Costo</th>
+                <th className="p-3">Pago</th>
                 <th className="p-3">Ubicación</th>
                 <th className="p-3">Acciones</th>
               </tr>
@@ -278,7 +305,7 @@ export default function Packages() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={8} className="p-6 text-center">
+                  <td colSpan={9} className="p-6 text-center">
                     Cargando paquetes...
                   </td>
                 </tr>
@@ -286,7 +313,7 @@ export default function Packages() {
 
               {!loading && items.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="p-6 text-center text-slate-400">
+                  <td colSpan={9} className="p-6 text-center text-slate-400">
                     No se encontraron paquetes
                   </td>
                 </tr>
@@ -313,7 +340,18 @@ export default function Packages() {
                     <td className="p-3">{item.productType?.name || "-"}</td>
                     <td className="p-3">{item.shippingMethod?.name || "-"}</td>
                     <td className="p-3">
-                      {item.shippingCost ? `$${item.shippingCost}` : "-"}
+                      {item.totalAmount ? `$${item.totalAmount}` : item.shippingCost ? `$${item.shippingCost}` : "-"}
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={`px-2 py-1 text-xs rounded ${
+                          item.isPaid
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-amber-500/10 text-amber-400"
+                        }`}
+                      >
+                        {item.isPaid ? "Pagado" : "Pendiente"}
+                      </span>
                     </td>
                     <td className="p-3">{item.currentLocation || "-"}</td>
                     <td className="p-3">
@@ -327,6 +365,22 @@ export default function Packages() {
                             <Pencil size={16} />
                           </button>
                         )}
+                        {canUpdate && !item.isPaid && (
+                          <button
+                            onClick={() => handlePay(item)}
+                            className="text-emerald-400 hover:text-emerald-300"
+                            title="Registrar pago"
+                          >
+                            <CreditCard size={16} />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleInvoice(item)}
+                          className="text-cyan-400 hover:text-cyan-300"
+                          title="Generar factura"
+                        >
+                          <FileText size={16} />
+                        </button>
                         {canDelete && item.isActive && (
                           <button
                             onClick={() => handleDelete(item)}
@@ -384,6 +438,7 @@ export default function Packages() {
           statuses={statuses}
           types={types}
           shippingMethods={shippingMethods}
+          taxRate={taxRate}
           errors={errors}
           saving={saving}
           onChange={handleFormChange}

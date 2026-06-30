@@ -9,6 +9,7 @@ export interface PackageFormState {
   weight: string;
   declaredValue: string;
   shippingMethodId: string;
+  isPaid: boolean;
   currentLocation: string;
   receivedAt: string;
   estimatedDeliveryAt: string;
@@ -28,6 +29,7 @@ export const emptyPackageForm: PackageFormState = {
   weight: "",
   declaredValue: "",
   shippingMethodId: "",
+  isPaid: false,
   currentLocation: "",
   receivedAt: "",
   estimatedDeliveryAt: "",
@@ -76,6 +78,7 @@ export const getPackageForm = (item: PackageItem): PackageFormState => ({
   weight: item.weight ? String(item.weight) : "",
   declaredValue: item.declaredValue ? String(item.declaredValue) : "",
   shippingMethodId: item.shippingMethodId ? String(item.shippingMethodId) : "",
+  isPaid: item.isPaid ?? false,
   currentLocation: item.currentLocation || "",
   receivedAt: toDateInput(item.receivedAt),
   estimatedDeliveryAt: toDateInput(item.estimatedDeliveryAt),
@@ -128,6 +131,7 @@ export const buildPackagePayload = (
   };
 
   if (isEditMode) payload.isActive = form.isActive;
+  payload.isPaid = form.isPaid;
 
   return payload;
 };

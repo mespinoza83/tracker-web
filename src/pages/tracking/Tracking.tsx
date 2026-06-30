@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Check,
+  CreditCard,
+  FileText,
   MapPin,
   PackageCheck,
   PackageOpen,
@@ -12,12 +14,15 @@ import {
 } from "lucide-react";
 import AppLayout from "../../layouts/AppLayout";
 import {
+  getMyPackageInvoice,
   getMyPackages,
+  getPackageInvoice,
   getPackages,
   type PackageItem,
 } from "../../api/packages";
 import { handleApiError } from "../../utils/apiError";
 import { showError } from "../../utils/alerts";
+import { openPdfBlob } from "../../utils/downloadFile";
 import { getClientName, toDateInput } from "../packages/package.helpers";
 
 const statusSteps = [
@@ -26,6 +31,7 @@ const statusSteps = [
   "Casillero",
   "Aduana",
   "Listo para Retiro",
+  "Retirado",
 ];
 
 const isClientRole = () => {
@@ -142,7 +148,10 @@ export default function Tracking() {
               Selecciona un paquete para ver el seguimiento
             </div>
           ) : (
-            <PackageTrackingDetail selectedPackage={selectedPackage} />
+            <PackageTrackingDetail
+              selectedPackage={selectedPackage}
+              clientView={clientView}
+            />
           )}
         </div>
       </div>
@@ -208,11 +217,22 @@ function PackageListItem({
 
 function PackageTrackingDetail({
   selectedPackage,
+  clientView,
 }: {
   selectedPackage: PackageItem;
+  clientView: boolean;
 }) {
   const currentStep = getStepIndex(selectedPackage.productStatus?.name);
   const isCancelled = normalize(selectedPackage.productStatus?.name) === "cancelado";
+  const handleInvoice = async () => {
+    try {
+      const request = clientView ? getMyPackageInvoice : getPackageInvoice;
+      const res = await request(selectedPackage.id);
+      openPdfBlob(res.data, `factura-${selectedPackage.code}.pdf`);
+    } catch (error) {
+      showError(handleApiError(error));
+    }
+  };
 
   return (
     <div>
@@ -262,6 +282,58 @@ function PackageTrackingDetail({
         />
       </div>
 
+      <div
+        className={`mt-4 rounded-lg border p-4 ${
+          selectedPackage.isPaid
+            ? "border-emerald-500/20 bg-emerald-500/10"
+            : "border-amber-500/20 bg-amber-500/10"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+                selectedPackage.isPaid
+                  ? "bg-emerald-500/15 text-emerald-300"
+                  : "bg-amber-500/15 text-amber-300"
+              }`}
+            >
+              <CreditCard size={18} />
+            </div>
+            <div>
+              <div className="font-semibold">
+                {selectedPackage.isPaid ? "Paquete pagado" : "Pago pendiente"}
+              </div>
+              <div className="text-sm text-slate-400">
+                Total:{" "}
+                {selectedPackage.totalAmount
+                  ? `$${selectedPackage.totalAmount}`
+                  : selectedPackage.shippingCost
+                    ? `$${selectedPackage.shippingCost}`
+                    : "-"}
+              </div>
+            </div>
+          </div>
+          <span
+            className={`rounded px-3 py-1 text-sm ${
+              selectedPackage.isPaid
+                ? "bg-emerald-500/15 text-emerald-300"
+                : "bg-amber-500/15 text-amber-300"
+            }`}
+          >
+            {selectedPackage.isPaid ? "Pagado" : "Pendiente"}
+          </span>
+        </div>
+        <button
+          onClick={handleInvoice}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400 hover:text-cyan-300"
+          title="Generar factura"
+        >
+          <FileText size={16} />
+          Factura
+        </button>
+      </div>
+
       <div className="mt-6 rounded-lg border border-slate-800 p-5 bg-[#020617]/40">
         <h3 className="text-lg font-semibold text-cyan-400 mb-4">
           Detalle del paquete
@@ -282,6 +354,14 @@ function PackageTrackingDetail({
           <Detail
             label="Costo de envío"
             value={selectedPackage.shippingCost ? `$${selectedPackage.shippingCost}` : "-"}
+          />
+          <Detail
+            label="Impuesto"
+            value={selectedPackage.taxAmount ? `$${selectedPackage.taxAmount}` : "-"}
+          />
+          <Detail
+            label="Total"
+            value={selectedPackage.totalAmount ? `$${selectedPackage.totalAmount}` : "-"}
           />
           <Detail
             label="Recibido"
@@ -331,44 +411,52 @@ function TrackingProgress({
         )}
       </div>
 
-      <div className="relative px-2 pb-2">
-        <div className="absolute left-8 right-8 top-5 h-1.5 rounded-full bg-slate-800" />
+      <div className="overflow-x-auto pb-2">
         <div
-          className={`absolute left-8 top-5 h-1.5 rounded-full ${
-            isCancelled ? "bg-red-500" : "bg-cyan-400"
-          }`}
-          style={{ width: `calc((100% - 4rem) * ${fillPercent / 100})` }}
-        />
+          className="relative px-2 pb-2"
+          style={{ minWidth: `${statusSteps.length * 112}px` }}
+        >
+          <div className="absolute left-8 right-8 top-5 h-1.5 rounded-full bg-slate-800" />
+          <div
+            className={`absolute left-8 top-5 h-1.5 rounded-full ${
+              isCancelled ? "bg-red-500" : "bg-cyan-400"
+            }`}
+            style={{ width: `calc((100% - 4rem) * ${fillPercent / 100})` }}
+          />
 
-        <div className="relative grid grid-cols-5 gap-2">
-          {statusSteps.map((step, index) => {
-            const completed = !isCancelled && index < currentStep;
-            const active = !isCancelled && index === currentStep;
-            const reached = !isCancelled && index <= currentStep;
+          <div
+            className="relative grid gap-2"
+            style={{ gridTemplateColumns: `repeat(${statusSteps.length}, minmax(0, 1fr))` }}
+          >
+            {statusSteps.map((step, index) => {
+              const completed = !isCancelled && index < currentStep;
+              const active = !isCancelled && index === currentStep;
+              const reached = !isCancelled && index <= currentStep;
 
-            return (
-              <div key={step} className="flex flex-col items-center">
-                <div
-                  className={`z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm font-bold transition ${
-                    active
-                      ? "border-cyan-300 bg-cyan-500 text-white shadow-[0_0_0_5px_rgba(34,211,238,0.12)]"
-                      : reached
-                        ? "border-cyan-400 bg-cyan-500 text-white"
-                        : "border-slate-700 bg-[#020617] text-slate-500"
-                  }`}
-                >
-                  {completed ? <Check size={18} /> : index + 1}
+              return (
+                <div key={step} className="flex min-w-0 flex-col items-center">
+                  <div
+                    className={`z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm font-bold transition ${
+                      active
+                        ? "border-cyan-300 bg-cyan-500 text-white shadow-[0_0_0_5px_rgba(34,211,238,0.12)]"
+                        : reached
+                          ? "border-cyan-400 bg-cyan-500 text-white"
+                          : "border-slate-700 bg-[#020617] text-slate-500"
+                    }`}
+                  >
+                    {completed ? <Check size={18} /> : index + 1}
+                  </div>
+                  <div
+                    className={`mt-3 text-center text-xs font-medium ${
+                      reached ? "text-cyan-300" : "text-slate-500"
+                    }`}
+                  >
+                    {step}
+                  </div>
                 </div>
-                <div
-                  className={`mt-3 text-center text-xs font-medium ${
-                    reached ? "text-cyan-300" : "text-slate-500"
-                  }`}
-                >
-                  {step}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
