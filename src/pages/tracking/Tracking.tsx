@@ -346,6 +346,7 @@ function PackageTrackingDetail({
             label="Método de envío"
             value={selectedPackage.shippingMethod?.name || "-"}
           />
+          <Detail label="Código de barras" value={selectedPackage.barcode || "-"} />
           <Detail label="Cantidad" value={String(selectedPackage.quantity)} />
           <Detail
             label="Peso"

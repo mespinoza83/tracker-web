@@ -1,3 +1,4 @@
+import { Barcode } from "lucide-react";
 import type { CatalogItem } from "../../../api/catalogs";
 import type { Client } from "../../../api/clients";
 import type { PackageItem } from "../../../api/packages";
@@ -65,6 +66,25 @@ export default function PackageFormModal({
               placeholder="Auto si se deja vacío"
               className="w-full p-3 rounded-lg bg-[#020617] border border-slate-700 outline-none focus:border-cyan-400"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-400 mb-1">
+              Código de barras
+            </label>
+            <div className="relative">
+              <Barcode
+                size={18}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                autoFocus={!selectedPackage}
+                value={form.barcode}
+                onChange={(event) => onChange("barcode", event.target.value)}
+                placeholder="ABC123456"
+                className="w-full p-3 pl-10 rounded-lg bg-[#020617] border border-slate-700 outline-none focus:border-cyan-400"
+              />
+            </div>
           </div>
 
           <div>

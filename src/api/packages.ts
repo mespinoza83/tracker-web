@@ -6,6 +6,7 @@ import type { ShippingMethod } from "./shippingMethods";
 export interface PackageItem {
   id: number;
   code: string;
+  barcode?: string | null;
   trackingNumber?: string | null;
   description: string;
   quantity: number;
@@ -54,6 +55,7 @@ export interface PackageQuery {
 
 export interface SavePackageData {
   code?: string;
+  barcode?: string;
   trackingNumber?: string;
   description?: string;
   quantity?: number;

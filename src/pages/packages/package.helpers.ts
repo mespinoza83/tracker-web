@@ -3,6 +3,7 @@ import type { PackageItem, SavePackageData } from "../../api/packages";
 
 export interface PackageFormState {
   code: string;
+  barcode: string;
   trackingNumber: string;
   description: string;
   quantity: string;
@@ -23,6 +24,7 @@ export interface PackageFormState {
 
 export const emptyPackageForm: PackageFormState = {
   code: "",
+  barcode: "",
   trackingNumber: "",
   description: "",
   quantity: "1",
@@ -72,6 +74,7 @@ const optionalDate = (value: string) => {
 
 export const getPackageForm = (item: PackageItem): PackageFormState => ({
   code: item.code || "",
+  barcode: item.barcode || "",
   trackingNumber: item.trackingNumber || "",
   description: item.description || "",
   quantity: String(item.quantity || 1),
@@ -114,6 +117,7 @@ export const buildPackagePayload = (
 ) => {
   const payload: SavePackageData = {
     code: optionalString(form.code),
+    barcode: optionalString(form.barcode),
     trackingNumber: optionalString(form.trackingNumber),
     description: form.description.trim(),
     quantity: Number(form.quantity),

@@ -330,6 +330,11 @@ export default function Packages() {
                       <div className="text-xs text-slate-400">
                         {item.trackingNumber || item.description}
                       </div>
+                      {item.barcode && (
+                        <div className="text-xs text-slate-500">
+                          Barcode: {item.barcode}
+                        </div>
+                      )}
                     </td>
                     <td className="p-3">{getClientName(item.client)}</td>
                     <td className="p-3">
